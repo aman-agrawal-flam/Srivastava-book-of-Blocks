@@ -108,6 +108,7 @@ _TORCH_INTERESTING = (
     "num_heads", "embed_dim", "hidden_size", "num_layers", "batch_first",
     "bidirectional", "dropout", "normalized_shape", "scale_factor", "mode",
     "align_corners", "start_dim", "end_dim", "dim", "output_size",
+    "schedule",
 )
 
 
