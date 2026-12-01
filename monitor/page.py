@@ -13,6 +13,7 @@ behind a reverse proxy that mounts it under a prefix.
 
 from __future__ import annotations
 
+import json
 from typing import Optional
 
 from ..visualized._core import Graph, Node
@@ -36,9 +37,14 @@ def tree_graph(tree: list, title: str) -> Graph:
 
 
 def build_page(graph: Optional[Graph], tree: list, title: str) -> str:
+    # MON_PATHS: the model's module paths, the only ones a request accepts. A
+    # traced graph can hold module cards that are not in the model (trace-only
+    # grouping modules), which the page then does not select.
+    paths = json.dumps([row["path"] for row in tree]).replace("</", "<\\/")
     return render_html(graph if graph is not None else tree_graph(tree, title),
                        title=f"{title} - monitor",
-                       extra_head=_CSS, extra_body=_JS)
+                       extra_head=_CSS,
+                       extra_body=f"<script>const MON_PATHS = new Set({paths});</script>\n" + _JS)
 
 
 _CSS = """<style>
@@ -142,6 +148,8 @@ _JS = r"""<script>
 const MON = { sel: new Set(), mode: false, result: null, status: null,
               loaded: null, follow: true };
 const isMod = n => n && n.kind === 'module';
+// A module card the model really has (see MON_PATHS in build_page).
+const measurable = n => isMod(n) && MON_PATHS.has(n.path === '<root>' ? '' : n.path);
 // The tracer labels the model itself '<root>'; its module path is ''.
 const pathOf = n => n.path === '<root>' ? '' : n.path;
 // A module called twice is two cards with one path; the collector numbers
@@ -369,6 +377,11 @@ svg.addEventListener('click', e => {
   if (!g) return;
   const n = byId.get(+g.dataset.id);
   if (!isMod(n)) return;
+  if (!measurable(n)) {
+    MON.note = `${label(pathOf(n))}: trace-only card, not a module of the model - nothing to measure`;
+    paint();
+    return;
+  }
   // Not stopped: the page's own click still runs, so picking a module also
   // opens its details.
   toggle(pathOf(n));
@@ -381,12 +394,12 @@ $('mon-mode').onclick = () => {
 };
 $('mon-depth-go').onclick = () => {
   const d = +$('mon-depth').value;
-  DATA.nodes.filter(n => isMod(n) && n.depth === d)
+  DATA.nodes.filter(n => measurable(n) && n.depth === d)
     .forEach(n => MON.sel.add(pathOf(n)));
   marks();
 };
 $('mon-all').onclick = () => {
-  DATA.nodes.filter(isMod).forEach(n => MON.sel.add(pathOf(n)));
+  DATA.nodes.filter(measurable).forEach(n => MON.sel.add(pathOf(n)));
   marks();
 };
 $('mon-clear').onclick = () => { MON.sel.clear(); marks(); };
