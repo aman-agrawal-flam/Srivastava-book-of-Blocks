@@ -1,0 +1,25 @@
+[project]
+name = "srivastava-book-of-blocks"
+version = "0.1.0"
+description = "PyTorch / Flax NNX blocks, the graph visualizer (visualized/) and the live module monitor (monitor/)."
+requires-python = ">=3.11"
+dependencies = [
+    "torch>=2.0",        # pytorch_blocks/, visualized/*_torch.py, monitor/
+    "jaxtyping>=0.3.0",  # shape/dtype annotations
+    "beartype>=0.18",    # runtime type checks when CHECK_TYPES=1 (default)
+    "einops>=0.8",       # Rearrange built-in node (web UI + shape_runner)
+    "numpy",             # monitor/scalars.py
+]
+
+[project.optional-dependencies]
+jax = [                  # flax_blocks/, visualized/ (Flax tracer)
+    "jax==0.11.1",       # GPU: also the matching jax-cuda12-plugin / jax-cuda12-pjrt
+    "flax==0.12.9",      # nnx list-of-submodule attributes need nnx.data(...) here
+]
+viz = [
+    "torchvista>=0.2",   # op-level graph beside visualize()'s page
+    "ipython",           # visualize_notebook()
+]
+
+[tool.uv]
+package = false          # not installed: imported as the Blocks/ folder (namespace package) from its parent's sys.path
